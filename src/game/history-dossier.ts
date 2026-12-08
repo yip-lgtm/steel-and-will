@@ -23,7 +23,7 @@ export type Dossier = {
    * battle and kit -- including the theater the map needs.
    */
   battle?: { y?: number; m?: number; name?: string; theater?: string; brief?: string };
-  kit?: { name?: string; designation?: string; year?: number; layer?: string; history?: string };
+  kit?: { name?: string; designation?: string; year?: number; yearBasis?: "service_entry"; layer?: string; history?: string };
   /** The point on the map the campaign belongs to. */
   place?: { lng?: number; lat?: number; zoom?: number } | null;
   id?: string;

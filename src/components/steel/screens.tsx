@@ -706,6 +706,34 @@ function regionOf(name: string) {
   return "other";
 }
 
+function historicalYear(year: number) {
+  return year < 0 ? `公元前${-year}` : `公元${year}`;
+}
+
+function useHistoryStats() {
+  const [stats, setStats] = useState<{ total: number; written: number }>({ total: 0, written: 0 });
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      fetch(`${import.meta.env.BASE_URL}war-index.json`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${import.meta.env.BASE_URL}feed.json`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([index, feed]) => {
+        const names = new Set<string>(
+          ((index?.wars ?? []) as { name?: string }[]).map((war) => war.name).filter((name): name is string => Boolean(name)),
+        );
+        const written = new Set<string>([
+          ...NODES.map((node) => node.name),
+          ...((feed?.items ?? []) as { battle?: { name?: string } }[]).map((item) => item.battle?.name ?? ""),
+        ].filter((name) => name && names.has(name)));
+        if (!cancelled) setStats({ total: names.size, written: written.size });
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+  return stats;
+}
+
 export function History() {
   const nation = useGame((s) => s.nation);
   const [extra, setExtra] = useState<FeedPlay[]>([]);
@@ -747,8 +775,11 @@ export function History() {
       })
       .catch(() => undefined);
   }, []);
-  const written = new Set(extra.map((n) => n.name));
-  const unwritten = pool.filter((w) => !written.has(w.name)).sort((a, b) => b.y - a.y);
+  const written = new Set([...NODES.map((n) => n.name), ...extra.map((n) => n.name)]);
+  const uniquePool = [...new Map(pool.map((w) => [w.name, w])).values()];
+  const poolNames = new Set(uniquePool.map((w) => w.name));
+  const writtenInPool = [...written].filter((name) => poolNames.has(name)).length;
+  const unwritten = uniquePool.filter((w) => !written.has(w.name)).sort((a, b) => b.y - a.y);
   // A scenario that is also a card in the feed is shown once, as the card:
   // the card carries the real full text and the portrait.
   const feedNames = new Set(extra.map((n) => n.name));
@@ -785,11 +816,20 @@ export function History() {
       picked.play?.dossier ??
       dossierFor(picked.t, picked.b, picked.y);
     const zh = [d.countries, d.people, d.kits, d.tactics, d.data, d.cause, d.impact, d.result].join("");
+    const notedKit = picked.play ?? (d.kit?.year != null ? {
+      designation: d.kit.designation || d.kit.name || "條目所述裝備",
+      year: d.kit.year,
+    } : null);
     return (
       <div className="grid gap-3">
         <Btn onClick={() => setOpen(null)}>返回列表</Btn>
         <h1 className="font-display text-3xl">{picked.t}</h1>
-        <p className="font-mono text-xs text-subtle">{picked.y}.{String(picked.m).padStart(2, "0")} · {zh.length} 字</p>
+        <p className="font-mono text-xs text-subtle">戰役年份 {historicalYear(picked.y)} · {zh.length} 字</p>
+        {notedKit ? (
+          <p className="text-xs leading-relaxed text-subtle">條目所述兵器：{notedKit.designation}，列裝年 {historicalYear(notedKit.year)}。列裝年份只標示型號服役年代，不單獨證明該型號曾參與本場戰役。</p>
+        ) : (
+          <p className="text-xs leading-relaxed text-subtle">軍武與機械欄記錄條目所述裝備；型號年份與戰役年份是不同資料。</p>
+        )}
         <div className="h-56 overflow-hidden rounded-2xl">
           <LiveMap
             theater={d.theater || d.battle?.theater || picked.play?.theater || "西線"}
@@ -812,7 +852,7 @@ export function History() {
           ["結果", d.result, d.resultEn],
         ] as const).map(([title, zh, en]) => (
           <Panel key={title}>
-            <h2 className="font-medium">{title}</h2>
+            <h2 className="font-medium">{title}{title === "軍武與機械" ? " · 條目所述" : ""}</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">{zh}</p>
             <p className="mt-2 text-sm leading-relaxed text-subtle">{en}</p>
           </Panel>
@@ -821,12 +861,12 @@ export function History() {
     );
   }
   return (
-    <div className="grid gap-5">
+    <div className="history-screen grid gap-5">
       <div>
         <h1 className="font-display text-3xl">歷史</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           從上古排到鏈路。只寫部隊與裝備，不寫平民。來源總池有
-          <b className="text-accent">{pool.length || "一"}</b>{" "}
+          <b className="text-accent">{new Set(pool.map((w) => w.name)).size || "載入中"}</b>{" "}
           場，取自
           <a className="text-accent" href="https://zh.wikipedia.org/wiki/%E6%88%98%E4%BA%89%E5%88%97%E8%A1%A8">中文維基戰爭列表</a>
           及其按世紀分出的各頁；已寫的每場都有裝備同中英雙語全文。
@@ -834,10 +874,10 @@ export function History() {
         {pool.length ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-subtle">
-              已寫 {written.size} / 總池 {pool.length}
+              已有全文 {writtenInPool} / 收錄 {poolNames.size} 場
             </span>
             <Btn onClick={() => setShowPool((v) => !v)}>
-              {showPool ? "收起未寫嘅戰爭" : `睇未寫嘅 ${unwritten.length} 場`}
+                {showPool ? "收起未寫嘅戰爭" : `睇未寫嘅 ${poolNames.size - writtenInPool} 場`}
             </Btn>
           </div>
         ) : null}
@@ -847,7 +887,7 @@ export function History() {
         const writtenNames = new Set(events.map((e) => e.t));
         const rows = [
           ...events.map((e) => ({ ...e, written: Boolean(e.play) })),
-          ...pool
+          ...uniquePool
             .filter((w) => !writtenNames.has(w.name))
             .map((w) => ({ y: w.y, m: 1, t: w.name, b: "尚未寫全文。", play: null as FeedPlay | null, written: false })),
         ]
@@ -859,7 +899,7 @@ export function History() {
         const safePage = Math.min(page, pages - 1);
         const slice = rows.slice(safePage * pageSize, safePage * pageSize + pageSize);
         return (
-          <section className="grid gap-3">
+          <section className="history-results grid gap-3">
             <div className="flex gap-2 overflow-x-auto">
               {[...ERAS].reverse().map((e) => (
                 <Btn key={e.id} kind={eraId === e.id ? "primary" : "ghost"} onClick={() => { setEraId(e.id); setPage(0); }}>{e.name}</Btn>
@@ -874,21 +914,24 @@ export function History() {
               <h2 className="font-display text-xl">{era.name}</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted">{era.lead} 本頁 {slice.length} / {rows.length} 場。</p>
             </div>
-            {slice.map((e) => (
+            {slice.map((e) => {
+              const hasFullText = Boolean(e.play || NODES.some((node) => node.name === e.t));
+              return (
               <Panel key={`${e.y}-${e.t}`}>
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="font-medium">{e.t}</h3>
                   <span className="font-mono text-xs text-subtle">{e.y < 0 ? `前${-e.y}` : e.y}</span>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{e.b}</p>
-                <p className="mt-1 text-xs text-subtle">{REGIONS.find((r) => r.id === regionOf(e.t))?.name} · {e.written ? "已寫" : "未寫"}</p>
-                {e.written ? (
+                {e.play ? <p className="mt-2 text-xs leading-relaxed text-subtle">戰役年份 {historicalYear(e.y)} · 型號列裝年 {historicalYear(e.play.year)}。列裝不等於參戰證明。</p> : null}
+                <p className="mt-1 text-xs text-subtle">{REGIONS.find((r) => r.id === regionOf(e.t))?.name} · {hasFullText ? "有全文" : "待補全文"}</p>
+                {hasFullText ? (
                   <div className="mt-3 flex gap-2">
                     <Btn kind="primary" onClick={() => setOpen(`${e.y}-${e.t}`)}>戰役全文</Btn>
                   </div>
                 ) : null}
               </Panel>
-            ))}
+            );})}
             <div className="flex items-center justify-between gap-2">
               <Btn onClick={() => setPage((p) => Math.max(0, p - 1))}>上一頁</Btn>
               <span className="font-mono text-xs text-subtle">{safePage + 1} / {pages}</span>
@@ -985,6 +1028,7 @@ type ArenaRound = {
   name: string;
   weapon: string;
   year: number;
+  yearBasis?: "service_entry";
   text: string;
   /** The 立繪 of the weapon this girl is. */
   portrait?: string | null;
@@ -1060,7 +1104,7 @@ export function Arena() {
         <h1 className="font-display text-3xl">每日筆戰</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           兵器娘自己開枱。上面係<b className="text-accent">每日戰爭互噴</b>：每場都係本站已經寫咗全文嘅戰爭，
-          佢哋用自己打過嘅仗互相駁嘴，年份、地點同史實全部查得返。下面係每鐘更新嘅 4chan 熱帖串。
+          佢哋用自己打過嘅仗互相駁嘴；串內年份標示武器列裝年，戰役年份另列於標頭。下面係每鐘更新嘅 4chan 熱帖串。
         </p>
       </div>
 
@@ -1176,7 +1220,7 @@ function ArenaPost({ round, floor, last }: { round: ArenaRound; floor: number; l
         ) : null}
         <span className="lihkg-floor">#{floor}{last ? " 最新" : ""}</span>
         <span className="lihkg-name" style={{ color: `hsl(${hue} 70% 70%)` }}>{round.name}</span>
-        <span>· {round.year < 0 ? `前${-round.year}` : round.year}</span>
+        <span>· 列裝年 {historicalYear(round.year)}</span>
         <span className="ml-auto">👁 {20 + floor * 3}</span>
       </div>
       <p className="lihkg-body">{round.text}</p>
@@ -1199,7 +1243,7 @@ export function Gallery() {
   useEffect(() => {
     void fetch(`${import.meta.env.BASE_URL}feed.json`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { items?: { id: string; added?: string; kit?: { name: string; designation: string; year: number; nation: NationId; layer: Layer; history: string; portrait?: string } }[] } | null) => {
+      .then((data: { items?: { id: string; added?: string; kit?: { name: string; designation: string; year: number; yearBasis?: "service_entry"; nation: NationId; layer: Layer; history: string; portrait?: string } }[] } | null) => {
         const rows = (data?.items ?? [])
           .filter((it) => it.kit?.name)
           .map((it) => ({
@@ -1236,10 +1280,11 @@ export function Gallery() {
   const shown = units.find((u) => u.id === pick) ?? units[0];
   const spec = shown ? cardSpec(shown.id, shown.year, shown.history) : null;
   return (
-    <div className="grid gap-4">
+    <div className="gallery-screen grid gap-4">
       <div>
         <h1 className="font-display text-3xl">軍武鑑賞</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">翻看型號、年份和它在體系裡的位置。同一正式型號只留一張卡，戰役裡重複出現的兵器不再疊出來。</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">翻看型號、列裝年份和它在體系裡的位置。同一正式型號只留一張卡；年份是型號服役時間，不代表它參與某一場戰役。</p>
+        <p className="mt-2 text-xs text-subtle">目前篩選結果：{units.length} 種型號</p>
       </div>
       <div className="flex gap-2 overflow-x-auto">
         {(["all", "land", "air", "sea"] as const).map((l) => (
@@ -1259,7 +1304,7 @@ export function Gallery() {
         <div className="overflow-hidden rounded-3xl border border-accent bg-surface">
           <div className="flex items-center justify-between bg-accent px-3 py-2 text-accent-fg">
             <span className="text-xs">兵器娘卡</span>
-            <span className="font-mono text-xs">{shown.year}</span>
+            <span className="font-mono text-xs">列裝年 {historicalYear(shown.year)}</span>
           </div>
           <div className="w-full" style={{ aspectRatio: PORTRAIT_RATIO }}>
             <CardFace unit={shown} size="lg" />
@@ -1273,7 +1318,7 @@ export function Gallery() {
             <div>
               <p className="text-xs text-subtle">型號</p>
               <p className="mt-1 text-sm">{shown.designation}</p>
-              <p className="text-sm text-muted">{kindName(shown.kind)} · {shown.year}</p>
+              <p className="text-sm text-muted">{kindName(shown.kind)} · 列裝年 {historicalYear(shown.year)}</p>
             </div>
             <div>
               <p className="text-xs text-subtle">數據</p>
@@ -1331,6 +1376,7 @@ export function Title({ onStart }: { onStart: () => void }) {
   const difficulty = useGame((s) => s.difficulty);
   const muted = useGame((s) => s.muted);
   const [menu, setMenu] = useState(false);
+  const historyStats = useHistoryStats();
   const go = (screen: "clash" | "hold" | "identify" | "map" | "history" | "gallery") => {
     setMenu(false);
     useGame.getState().setScreen(screen);
@@ -1339,24 +1385,24 @@ export function Title({ onStart }: { onStart: () => void }) {
     { t: "卡牌對撞", d: "海克陸，空克海，陸克空。先到兩分。", go: () => go("clash") },
     { t: "占三格", d: "灘頭、高地、補給。先占兩格。", go: () => go("hold") },
     { t: "鑑定關", d: "這一年，哪一件已經列裝。", go: () => go("identify") },
-    { t: "歷史", d: "1289 場，按年代同地區翻。", go: () => go("history") },
+    { t: "歷史", d: `${historyStats.total ? historyStats.total.toLocaleString("zh-Hant") : "…"} 場收錄；${historyStats.written.toLocaleString("zh-Hant")} 場已有全文。`, go: () => go("history") },
     { t: "軍武鑑賞", d: "兵器娘卡，同一型號只留一張。", go: () => go("gallery") },
   ];
   const why = [
     ["每一張卡，都是一件真兵器", "年份、型號、海陸空都在卡面上。選錯年份就是時代錯誤。"],
     ["三條線同時打", "卡牌對撞是一張對一張。占三格是同一套克制，放到三個點上。"],
-    ["戰役是可以翻的", "1289 場從上古排到現在。已寫的開全文，未寫的只標年份。"],
+    ["戰役是可以翻的", "收錄數與全文數即時由戰役索引和已發表條目計算，不再使用過期的固定數字。"],
     ["輸一局，不是結局", "對撞、占格、鑑定都可以再來。研究點會扣，不會清掉已看過的卡。"],
   ];
   return (
-    <div className="grid gap-6">
-      <div className="flex items-center justify-between">
+    <div className="title-screen grid gap-6">
+      <div className="title-header flex items-center justify-between">
         <button type="button" className="text-xl" onClick={() => setMenu((v) => !v)} aria-label="選單">☰</button>
         <span className="text-xs text-subtle">銅與碲</span>
         <button type="button" className="text-xs text-subtle" onClick={() => useGame.getState().toggleMute()}>{muted ? "聲關" : "聲開"}</button>
       </div>
       {menu ? (
-        <Panel>
+        <Panel className="title-menu">
           <div className="grid gap-2">
             {cats.map((c) => (
               <button key={c.t} type="button" className="flex items-center justify-between py-2 text-left" onClick={c.go}>
@@ -1366,20 +1412,20 @@ export function Title({ onStart }: { onStart: () => void }) {
           </div>
         </Panel>
       ) : null}
-      <div>
+      <div className="title-hero">
         <h1 className="font-display text-4xl leading-tight">銅與碲</h1>
         <p className="mt-2 text-sm text-muted">從馬恩河走到鏈路。兵器娘卡，真實軍武，真實戰役。</p>
         <p className="mt-3 text-sm leading-relaxed">出一張卡，或翻一場真實戰役。</p>
       </div>
-      <div className="grid grid-cols-4 gap-2 text-center">
-        {[["1289", "戰役"], ["3", "玩法"], ["海陸空", "三線"], ["卡", "兵器"]].map(([n, l]) => (
+      <div className="title-stats grid grid-cols-4 gap-2 text-center">
+        {[[historyStats.total ? historyStats.total.toLocaleString("zh-Hant") : "…", "收錄戰役"], ["3", "玩法"], ["海陸空", "三線"], ["卡", "兵器"]].map(([n, l]) => (
           <div key={l} className="rounded-2xl border border-line bg-surface py-3">
             <p className="font-display text-xl">{n}</p>
             <p className="text-[10px] text-subtle">{l}</p>
           </div>
         ))}
       </div>
-      <section className="grid gap-2">
+      <section className="title-cats grid gap-2">
         <h2 className="font-display text-xl">玩法分類</h2>
         <p className="text-sm text-muted">先選一種打法。歷史同鑑賞可以先看。</p>
         {cats.map((c) => (
@@ -1392,7 +1438,7 @@ export function Title({ onStart }: { onStart: () => void }) {
           </button>
         ))}
       </section>
-      <section className="grid gap-3">
+      <section className="title-why grid gap-3">
         <h2 className="font-display text-xl">為什麼這樣玩</h2>
         {why.map(([t, b], i) => (
           <div key={t} className="rounded-2xl border border-line bg-surface p-4">
@@ -1402,7 +1448,7 @@ export function Title({ onStart }: { onStart: () => void }) {
           </div>
         ))}
       </section>
-      <section className="grid gap-2">
+      <section className="title-difficulty grid gap-2">
         <h2 className="font-display text-xl">難度</h2>
         <div className="grid grid-cols-3 gap-2">
           {(["arcade", "realistic", "simulator"] as const).map((d) => (
