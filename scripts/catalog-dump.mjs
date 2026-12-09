@@ -52,7 +52,7 @@ for (const source of SOURCES) {
     const body = src.slice(brace, end);
     const id = pick(body, /id:\s*"([^"]+)"/);
     if (!id) continue;
-    const portrait = pick(body, /portrait:\s*pub\("portraits\/([^"]+)"\)/);
+    const portrait = pick(body, /portrait:\s*pub\("([^"]+)"\)/);
     cards.push({
       id,
       name: pick(body, /name:\s*"([^"]+)"/) ?? id,
@@ -65,7 +65,7 @@ for (const source of SOURCES) {
       pen: Number(pick(body, /pen:\s*(\d+)/) ?? 0),
       armor: Number(pick(body, /armor:\s*(\d+)/) ?? 0),
       history: pick(body, /history:\s*"([^"]+)"/) ?? "",
-      portrait: portrait ? `portraits/${portrait}` : null,
+      portrait,
     });
   }
 }

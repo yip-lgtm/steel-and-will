@@ -135,7 +135,7 @@ export const UNITS: UnitDef[] = [
     pen: 36,
     armor: 36,
     history: "德國一戰少量超重突擊車，乘員擁擠，越壕能力差。數量從來沒有贏過結構。",
-    portrait: pub("portraits/a7v.jpg"),
+    portrait: pub("novel-covers/role-002-a7v-villers-bretonneux.png"),
   }),
   unit({
     id: "lebel",
@@ -150,7 +150,7 @@ export const UNITS: UnitDef[] = [
     armor: 8,
     skill: sk("repair", "掩體整補", "恢復自身機動與兵員。", 2),
     history: "法國一戰步兵的底色。單兵射速打不開鐵絲網，缺口要靠砲兵與鐵路送來的預備隊。",
-    portrait: pub("portraits/lebel.jpg"),
+    portrait: pub("novel-covers/role-003-lebel-berthier-verdun.png"),
   }),
   unit({
     id: "g98",
@@ -164,7 +164,7 @@ export const UNITS: UnitDef[] = [
     pen: 20,
     armor: 8,
     history: "德軍一戰制式步槍。精準，但班的火力來自機槍，不是排隊齊射。",
-    portrait: pub("portraits/g98.jpg"),
+    portrait: pub("novel-covers/role-004-gewehr98-tampere.png"),
   }),
   unit({
     id: "mg08",
@@ -178,7 +178,7 @@ export const UNITS: UnitDef[] = [
     pen: 26,
     armor: 12,
     history: "馬克沁機槍的德軍型。索姆河與馬恩河以後，步兵衝鋒先要解決的是它的彈藥與射手，不是旗幟。",
-    portrait: pub("portraits/mg08.jpg"),
+    portrait: pub("novel-covers/role-005-mg08-somme.png"),
   }),
   unit({
     id: "soixante",

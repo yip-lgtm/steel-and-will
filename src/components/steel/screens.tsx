@@ -1233,6 +1233,30 @@ function ArenaPost({ round, floor, last }: { round: ArenaRound; floor: number; l
   );
 }
 
+type RoleDossier = {
+  name?: string;
+  designation?: string;
+  historical_anchor?: { name?: string; year?: string | number; theater?: string; participation_status?: string; summary?: string; sources?: number[] };
+  technical_profile?: {
+    model?: string;
+    data?: { label?: string; value?: string | number; certainty?: string; sources?: number[] }[];
+    firepower?: string;
+    protection?: string;
+    mechanical_design?: string;
+    combat_record?: { battle?: string; year?: string | number; role?: string; outcome?: string; sources?: number[] }[];
+  };
+  novel?: { title?: string; text?: string };
+  han_character_count?: number;
+  fiction_notice?: string;
+  references?: { id: number; title: string; url: string; publisher?: string; supports?: string }[];
+};
+
+type RoleDossierIndex = { items?: { key: string; path: string }[] };
+
+function roleDossierKey(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 export function Gallery() {
   const extras = useGame((s) => s.extras);
   const playing = useGame((s) => s.nation);
@@ -1240,6 +1264,9 @@ export function Gallery() {
   const [era, setEra] = useState<(typeof GALLERY_ERAS)[number]["id"]>("all");
   const [pick, setPick] = useState<string | null>(null);
   const [feedKits, setFeedKits] = useState<ReturnType<typeof allCatalog>>([]);
+  const [roleDossierPaths, setRoleDossierPaths] = useState<Record<string, string>>({});
+  const [roleDossier, setRoleDossier] = useState<RoleDossier | null>(null);
+  const [roleDossierLoading, setRoleDossierLoading] = useState(true);
   useEffect(() => {
     void fetch(`${import.meta.env.BASE_URL}feed.json`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -1274,11 +1301,55 @@ export function Gallery() {
       })
       .catch(() => undefined);
   }, []);
+  useEffect(() => {
+    let active = true;
+    void fetch(`${import.meta.env.BASE_URL}characters/index.json`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: RoleDossierIndex | null) => {
+        if (!active) return;
+        setRoleDossierPaths(Object.fromEntries((data?.items ?? []).map((item) => [roleDossierKey(item.key), item.path])));
+        setRoleDossierLoading(false);
+      })
+      .catch(() => {
+        if (active) setRoleDossierLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const units = uniqueKits([...allCatalog(), ...extras, ...feedKits])
     .filter((u) => (layer === "all" || u.layer === layer) && galleryEra(u.year, era))
     .sort((a, b) => ((b as { added?: string }).added || "").localeCompare((a as { added?: string }).added || "") || b.year - a.year);
   const shown = units.find((u) => u.id === pick) ?? units[0];
   const spec = shown ? cardSpec(shown.id, shown.year, shown.history) : null;
+  const dossierPath = shown ? roleDossierPaths[roleDossierKey(shown.designation || shown.name)] : undefined;
+  useEffect(() => {
+    let active = true;
+    if (!dossierPath) {
+      setRoleDossier(null);
+      setRoleDossierLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+    setRoleDossierLoading(true);
+    void fetch(`${import.meta.env.BASE_URL}${dossierPath}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: RoleDossier | null) => {
+        if (!active) return;
+        setRoleDossier(data);
+        setRoleDossierLoading(false);
+      })
+      .catch(() => {
+        if (active) {
+          setRoleDossier(null);
+          setRoleDossierLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [dossierPath]);
   return (
     <div className="gallery-screen grid gap-4">
       <div>
@@ -1321,11 +1392,12 @@ export function Gallery() {
               <p className="text-sm text-muted">{kindName(shown.kind)} · 列裝年 {historicalYear(shown.year)}</p>
             </div>
             <div>
-              <p className="text-xs text-subtle">數據</p>
+              <p className="text-xs text-subtle">原卡資料與遊戲刻度</p>
               <p className="mt-1 text-sm leading-relaxed text-muted">{spec.gun}</p>
               <p className="text-sm leading-relaxed text-muted">{spec.armor}</p>
-              <p className="mt-1 text-sm">火力 {shown.pen}</p>
-              <p className="text-sm">防護 {shown.armor}</p>
+              <p className="mt-1 text-sm">遊戲火力刻度 {shown.pen}</p>
+              <p className="text-sm">遊戲防護刻度 {shown.armor}</p>
+              <p className="mt-1 text-xs text-subtle">以上數字為遊戲平衡值，不代表真實口徑、穿透力或裝甲厚度；史實規格見下方補完。</p>
             </div>
             <div>
               <p className="text-xs text-subtle">機械</p>
@@ -1339,6 +1411,71 @@ export function Gallery() {
               <p className="mt-2 text-sm leading-relaxed text-muted">{shown.history}</p>
             </div>
           </div>
+          <section className="grid gap-4 border-t border-line px-3 py-4">
+            <div>
+              <h3 className="font-display text-xl text-accent">史實規格與戰役小說</h3>
+              {roleDossier?.historical_anchor ? (
+                <p className="mt-1 text-xs leading-relaxed text-subtle">
+                  戰役背景：{roleDossier.historical_anchor.name ?? "未標示"}{roleDossier.historical_anchor.year ? ` · ${roleDossier.historical_anchor.year}` : ""}
+                  {roleDossier.historical_anchor.theater ? ` · ${roleDossier.historical_anchor.theater}` : ""}
+                  {roleDossier.historical_anchor.participation_status !== "documented" ? " · 參戰關係未獲證實，故事不將其寫成史實" : ""}
+                </p>
+              ) : null}
+            </div>
+            {roleDossier ? (
+              <>
+                <div className="grid gap-3">
+                  <div>
+                    <p className="text-xs text-subtle">型號與數據</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{roleDossier.technical_profile?.model ?? roleDossier.designation ?? shown.designation}</p>
+                    {roleDossier.technical_profile?.data?.map((item, i) => (
+                      <p key={`${item.label}-${i}`} className="text-sm leading-relaxed text-muted">
+                        {item.label}：{item.value}{item.certainty && item.certainty !== "documented" ? `（${item.certainty}）` : ""}
+                        {item.sources?.length ? ` [${item.sources.join(", ")}]` : ""}
+                      </p>
+                    ))}
+                  </div>
+                  <div>
+                    <p className="text-xs text-subtle">火力</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{roleDossier.technical_profile?.firepower ?? "資料未提供"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-subtle">防護</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{roleDossier.technical_profile?.protection ?? "資料未提供"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-subtle">機械設計</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{roleDossier.technical_profile?.mechanical_design ?? "資料未提供"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-subtle">戰績</p>
+                    {roleDossier.technical_profile?.combat_record?.length ? roleDossier.technical_profile.combat_record.map((record, i) => (
+                      <p key={`${record.battle}-${i}`} className="mt-1 text-sm leading-relaxed text-muted">
+                        {record.battle}{record.year ? `（${record.year}）` : ""}：{record.role ?? ""}{record.outcome ? `；${record.outcome}` : ""}{record.sources?.length ? ` [${record.sources.join(", ")}]` : ""}
+                      </p>
+                    )) : <p className="mt-1 text-sm text-muted">未提供可核對戰績。</p>}
+                  </div>
+                </div>
+                <details className="rounded-xl border border-line bg-elevated p-3">
+                  <summary className="cursor-pointer font-medium">閱讀小說〈{roleDossier.novel?.title ?? shown.name}〉{roleDossier.han_character_count ? ` · 約 ${roleDossier.han_character_count.toLocaleString("zh-Hant")} 字` : ""}</summary>
+                  <p className="mt-2 text-xs leading-relaxed text-subtle">{roleDossier.fiction_notice}</p>
+                  <article className="mt-3 whitespace-pre-wrap text-sm leading-7">{roleDossier.novel?.text}</article>
+                </details>
+                {roleDossier.references?.length ? (
+                  <div>
+                    <p className="text-xs text-subtle">史實資料來源</p>
+                    <ul className="mt-1 grid gap-1 text-xs">
+                      {roleDossier.references.map((ref) => (
+                        <li key={ref.id}><a className="text-accent underline" href={ref.url} target="_blank" rel="noreferrer">[{ref.id}] {ref.title}</a></li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-sm text-muted">{roleDossierLoading ? "正在讀取角色補完資料……" : "此型號的史實規格與小說尚未上線。"}</p>
+            )}
+          </section>
         </div>
       ) : (
         <Panel>

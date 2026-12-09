@@ -55,9 +55,9 @@ for (const source of SOURCES) {
     const id = /id:\s*"([^"]+)"/.exec(body)?.[1];
     if (!id) continue;
     seeds++;
-    const portrait = /portrait:\s*pub\("portraits\/([^"]+)"\)/.exec(body)?.[1];
+    const portrait = /portrait:\s*pub\("([^"]+)"\)/.exec(body)?.[1];
     if (!portrait) continue;
-    const path = `portraits/${portrait}`;
+    const path = portrait;
     const name = /name:\s*"([^"]+)"/.exec(body)?.[1] ?? "";
     const designation = /designation:\s*"([^"]+)"/.exec(body)?.[1] ?? "";
     // The designation is the stable key: the writer puts the type there. The
