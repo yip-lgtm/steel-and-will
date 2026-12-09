@@ -12,7 +12,7 @@ type SerialReference = {
 
 type SerialEpisode = {
   id: string;
-  published_on: string;
+  published_on: string | null;
   role_slug: string;
   role_name: string;
   title: string;
@@ -20,6 +20,7 @@ type SerialEpisode = {
   text: string;
   chapter_han_character_count: number;
   references: SerialReference[];
+  reference_scope?: "episode" | "story";
   fiction_notice: string;
 };
 
@@ -54,7 +55,8 @@ function useSerialEpisodes() {
   return { episodes, loading, failed };
 }
 
-function dateLabel(value: string) {
+function dateLabel(value: string | null) {
+  if (!value) return "日期未記錄";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   return match ? `${match[1]}.${match[2]}.${match[3]}` : value;
 }
@@ -135,7 +137,7 @@ export function Serial() {
 
           {active.references.length > 0 ? (
             <details className="rounded-2xl border border-line bg-surface p-4">
-              <summary className="cursor-pointer text-sm font-medium">本章史實來源（{active.references.length}）</summary>
+              <summary className="cursor-pointer text-sm font-medium">{active.reference_scope === "story" ? "小說背景史實來源" : "本章史實來源"}（{active.references.length}）</summary>
               <ul className="mt-3 grid gap-3">
                 {active.references.map((reference) => (
                   <li key={reference.id} className="text-xs leading-relaxed">
@@ -143,6 +145,7 @@ export function Serial() {
                       [{reference.id}] {reference.title}
                     </a>
                     {reference.publisher ? <p className="mt-1 text-subtle">{reference.publisher}</p> : null}
+                    {reference.supports ? <p className="mt-1 text-muted">{reference.supports}</p> : null}
                   </li>
                 ))}
               </ul>
