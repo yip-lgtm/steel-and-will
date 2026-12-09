@@ -33,6 +33,7 @@ import { cardSpec } from "@/game/cards";
 import { dossierFor, type Dossier } from "@/game/history-dossier";
 import { LiveMap } from "./live-map";
 import { Btn, Field, Panel } from "./bits";
+import { SerialTeaser } from "./serial";
 
 function Resources() {
   const s = useGame();
@@ -1553,6 +1554,7 @@ export function Title({ onStart }: { onStart: () => void }) {
         <h1 className="font-display text-4xl leading-tight">銅與碲</h1>
         <p className="mt-2 text-sm text-muted">從馬恩河走到鏈路。兵器娘卡，真實軍武，真實戰役。</p>
         <p className="mt-3 text-sm leading-relaxed">出一張卡，或翻一場真實戰役。</p>
+        <SerialTeaser />
       </div>
       <div className="title-stats grid grid-cols-4 gap-2 text-center">
         {[[historyStats.total ? historyStats.total.toLocaleString("zh-Hant") : "…", "收錄戰役"], ["3", "玩法"], ["海陸空", "三線"], ["卡", "兵器"]].map(([n, l]) => (

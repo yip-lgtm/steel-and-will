@@ -127,6 +127,7 @@ export type Reward = { steel: number; eq: number; pp: number; oil: number };
 
 export type Screen =
   | "title"
+  | "serial"
   | "story"
   | "nation"
   | "hq"

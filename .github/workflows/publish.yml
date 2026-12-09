@@ -1,5 +1,8 @@
 name: publish
 on:
+  # Daily serial updates are committed to this source repository.
+  push:
+    branches: [main]
   # Fire as soon as the portrait job finishes, so a new 立繪 is live straight
   # away instead of waiting for a cron slot the scheduler is running hours late.
   workflow_run:
@@ -120,6 +123,10 @@ jobs:
             rm -rf cute/characters
             cp -r ../dist-pages/characters cute/characters
           fi
+
+          # The source-owned daily serial index and chapter text.
+          rm -rf cute/serial
+          cp -r ../dist-pages/serial cute/serial
 
           git config user.name "yip-lmt"
           git config user.email "258986088+yip-lmt@users.noreply.github.com"

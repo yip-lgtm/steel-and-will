@@ -99,6 +99,7 @@
   }
   .history-screen,
   .gallery-screen,
+  .serial-screen,
   .title-screen {
     width: 100%;
     max-width: 78rem;
