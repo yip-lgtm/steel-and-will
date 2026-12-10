@@ -223,7 +223,7 @@ export const ARMS: UnitDef[] = [
   arm({ id: "egyptianspear", name: "埃及長矛", designation: "Egyptian spear", nation: "it", layer: "land", kind: "infantry", year: -3200, pen: 20, armor: 8, history: "早王朝時期的長矛，銅或青銅矛頭綁在木杆上。埃及人用它守城垣，後來也用它收復失地。", portrait: pub("portraits/egyptianspear.jpg") }),
   arm({ id: "assyrianspear", name: "亞述長矛", designation: "Assyrian spear", nation: "it", layer: "land", kind: "infantry", year: -900, pen: 20, armor: 8, history: "短柄、長刃，配著鐵鏃。亞述人把它和弓、鐵器綁在一起，兩河流域的城一個接一個陷落。", portrait: pub("portraits/assyrianspear.jpg") }),
   arm({ id: "khopesh", name: "埃及月牙劍", designation: "Khopesh", nation: "it", layer: "land", kind: "infantry", year: -1500, pen: 20, armor: 8, history: "外彎的單刃劍，砍下去不用拔。它比直劍更早出現在埃及人的手上。" , portrait: pub("portraits/khopesh.jpg") }),
-  arm({ id: "pilum", name: "羅馬標槍", designation: "Pilum", nation: "it", layer: "land", kind: "infantry", year: -100, pen: 20, armor: 8, history: "半米長的投槍，槍幹中空。捅穿盾之後就折斷，敵人只能帶著半截槍退回掩體。",
+  arm({ id: "pilum", name: "羅馬標槍", designation: "Pilum", nation: "it", layer: "land", kind: "infantry", year: -100, pen: 20, armor: 8, history: "羅馬步兵使用的投擲標槍，由木柄與鐵質前段構成；不同型式有差異，部分標本的鐵杆受擊後可能彎曲。",
     portrait: pub("portraits/pilum.jpg"),
   }),
   arm({ id: "assyrianbow", name: "亞述長弓", designation: "Assyrian bow", nation: "it", layer: "land", kind: "infantry", year: -700, pen: 20, armor: 8, history: "亞述人靠弓和鐵的組合征服兩河流域。弓兵在車上射，車兵靠弓兵開路。" , portrait: pub("portraits/assyrianbow.jpg") }),
