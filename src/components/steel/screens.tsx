@@ -1252,7 +1252,7 @@ type RoleDossier = {
   references?: { id: number; title: string; url: string; publisher?: string; supports?: string }[];
 };
 
-type RoleDossierIndex = { items?: { key: string; path: string }[] };
+type RoleDossierIndex = { items?: { key: string; path: string }[]; novel_order?: string[] };
 
 function roleDossierKey(value: string) {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -1266,6 +1266,7 @@ export function Gallery() {
   const [pick, setPick] = useState<string | null>(null);
   const [feedKits, setFeedKits] = useState<ReturnType<typeof allCatalog>>([]);
   const [roleDossierPaths, setRoleDossierPaths] = useState<Record<string, string>>({});
+  const [roleDossierOrder, setRoleDossierOrder] = useState<Record<string, number>>({});
   const [roleDossier, setRoleDossier] = useState<RoleDossier | null>(null);
   const [roleDossierLoading, setRoleDossierLoading] = useState(true);
   useEffect(() => {
@@ -1308,7 +1309,10 @@ export function Gallery() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data: RoleDossierIndex | null) => {
         if (!active) return;
-        setRoleDossierPaths(Object.fromEntries((data?.items ?? []).map((item) => [roleDossierKey(item.key), item.path])));
+        const items = data?.items ?? [];
+        setRoleDossierPaths(Object.fromEntries(items.map((item) => [roleDossierKey(item.key), item.path])));
+        const novelOrder = data?.novel_order ?? items.map((item) => item.key);
+        setRoleDossierOrder(Object.fromEntries(novelOrder.map((key, index) => [roleDossierKey(key), index])));
         setRoleDossierLoading(false);
       })
       .catch(() => {
@@ -1320,7 +1324,13 @@ export function Gallery() {
   }, []);
   const units = uniqueKits([...allCatalog(), ...extras, ...feedKits])
     .filter((u) => (layer === "all" || u.layer === layer) && galleryEra(u.year, era))
-    .sort((a, b) => ((b as { added?: string }).added || "").localeCompare((a as { added?: string }).added || "") || b.year - a.year);
+    .sort((a, b) => {
+      const orderA = roleDossierOrder[roleDossierKey(a.designation || a.name)] ?? Number.MAX_SAFE_INTEGER;
+      const orderB = roleDossierOrder[roleDossierKey(b.designation || b.name)] ?? Number.MAX_SAFE_INTEGER;
+      return orderA - orderB
+        || ((b as { added?: string }).added || "").localeCompare((a as { added?: string }).added || "")
+        || b.year - a.year;
+    });
   const shown = units.find((u) => u.id === pick) ?? units[0];
   const spec = shown ? cardSpec(shown.id, shown.year, shown.history) : null;
   const dossierPath = shown ? roleDossierPaths[roleDossierKey(shown.designation || shown.name)] : undefined;
