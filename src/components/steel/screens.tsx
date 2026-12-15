@@ -1574,19 +1574,6 @@ export function Title({ onStart }: { onStart: () => void }) {
           </div>
         ))}
       </div>
-      <section className="title-cats grid gap-2">
-        <h2 className="font-display text-xl">玩法分類</h2>
-        <p className="text-sm text-muted">先選一種打法。歷史同鑑賞可以先看。</p>
-        {cats.map((c) => (
-          <button key={c.t} type="button" onClick={c.go} className="flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3 text-left">
-            <span>
-              <span className="block font-medium">{c.t}</span>
-              <span className="mt-1 block text-xs text-subtle">{c.d}</span>
-            </span>
-            <span className="text-accent">→</span>
-          </button>
-        ))}
-      </section>
       <section className="title-why grid gap-3">
         <h2 className="font-display text-xl">為什麼這樣玩</h2>
         {why.map(([t, b], i) => (
