@@ -1536,12 +1536,6 @@ export function Title({ onStart }: { onStart: () => void }) {
     { t: "歷史", d: `${historyStats.total ? historyStats.total.toLocaleString("zh-Hant") : "…"} 場收錄；${historyStats.written.toLocaleString("zh-Hant")} 場已有全文。`, go: () => go("history") },
     { t: "軍武鑑賞", d: "兵器娘卡，同一型號只留一張。", go: () => go("gallery") },
   ];
-  const why = [
-    ["每一張卡，都是一件真兵器", "年份、型號、海陸空都在卡面上。選錯年份就是時代錯誤。"],
-    ["三條線同時打", "卡牌對撞是一張對一張。占三格是同一套克制，放到三個點上。"],
-    ["戰役是可以翻的", "收錄數與全文數即時由戰役索引和已發表條目計算，不再使用過期的固定數字。"],
-    ["輸一局，不是結局", "對撞、占格、鑑定都可以再來。研究點會扣，不會清掉已看過的卡。"],
-  ];
   return (
     <div className="title-screen grid gap-6">
       <div className="title-header flex items-center justify-between">
@@ -1574,16 +1568,6 @@ export function Title({ onStart }: { onStart: () => void }) {
           </div>
         ))}
       </div>
-      <section className="title-why grid gap-3">
-        <h2 className="font-display text-xl">為什麼這樣玩</h2>
-        {why.map(([t, b], i) => (
-          <div key={t} className="rounded-2xl border border-line bg-surface p-4">
-            <p className="font-mono text-xs text-accent">0{i + 1}</p>
-            <h3 className="mt-1 font-medium">{t}</h3>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{b}</p>
-          </div>
-        ))}
-      </section>
       <section className="title-difficulty grid gap-2">
         <h2 className="font-display text-xl">難度</h2>
         <div className="grid grid-cols-3 gap-2">

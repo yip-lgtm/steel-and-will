@@ -147,14 +147,6 @@
     grid-row: 2;
     align-self: center;
   }
-  .title-cats {
-    grid-column: 1;
-    grid-row: 3;
-  }
-  .title-why {
-    grid-column: 2;
-    grid-row: 3 / span 2;
-  }
   .gallery-screen > :nth-child(5) > div {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
