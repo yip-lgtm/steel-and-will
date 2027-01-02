@@ -1265,6 +1265,7 @@ export function Gallery() {
   const [layer, setLayer] = useState<Layer | "all">("all");
   const [era, setEra] = useState<(typeof GALLERY_ERAS)[number]["id"]>("all");
   const [pick, setPick] = useState<string | null>(null);
+  const [userPicked, setUserPicked] = useState(false);
   const [feedKits, setFeedKits] = useState<ReturnType<typeof allCatalog>>([]);
   const [roleDossierPaths, setRoleDossierPaths] = useState<Record<string, string>>({});
   const [roleDossierOrder, setRoleDossierOrder] = useState<Record<string, number>>({});
@@ -1351,7 +1352,7 @@ export function Gallery() {
         || ((b as { added?: string }).added || "").localeCompare((a as { added?: string }).added || "")
         || b.year - a.year;
     });
-  const shown = units.find((u) => u.id === pick) ?? units[0];
+  const shown = (userPicked ? units.find((u) => u.id === pick) : undefined) ?? units[0];
   const spec = shown ? cardSpec(shown.id, shown.year, shown.history) : null;
   const dossierPath = shown ? roleDossierPaths[roleDossierKey(shown.designation || shown.name)] : undefined;
   useEffect(() => {
@@ -1520,7 +1521,10 @@ export function Gallery() {
             <button
               key={u.id}
               type="button"
-              onClick={() => setPick(u.id)}
+              onClick={() => {
+                setPick(u.id);
+                setUserPicked(true);
+              }}
               className={`overflow-hidden rounded-2xl border text-left ${on ? "border-accent" : "border-line"}`}
             >
               <div className="relative grid h-28 place-items-center bg-elevated">
