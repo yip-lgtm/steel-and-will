@@ -224,7 +224,7 @@ export const ARMS: UnitDef[] = [
   arm({ id: "assyrianspear", name: "亞述長矛", designation: "Assyrian spear", nation: "it", layer: "land", kind: "infantry", year: -900, pen: 20, armor: 8, history: "短柄、長刃，配著鐵鏃。亞述人把它和弓、鐵器綁在一起，兩河流域的城一個接一個陷落。", portrait: pub("portraits/assyrianspear.jpg") }),
   arm({ id: "khopesh", name: "埃及月牙劍", designation: "Khopesh", nation: "it", layer: "land", kind: "infantry", year: -1500, pen: 20, armor: 8, history: "外彎的單刃劍，砍下去不用拔。它比直劍更早出現在埃及人的手上。" , portrait: pub("portraits/khopesh.jpg") }),
   arm({ id: "pilum", name: "羅馬標槍", designation: "Pilum", nation: "it", layer: "land", kind: "infantry", year: -100, pen: 20, armor: 8, history: "羅馬步兵使用的投擲標槍，由木柄與鐵質前段構成；不同型式有差異，部分標本的鐵杆受擊後可能彎曲。",
-    portrait: pub("portraits/pilum.jpg"),
+    portrait: pub("portraits/pilum-20270102.jpg"),
   }),
   arm({ id: "assyrianbow", name: "亞述長弓", designation: "Assyrian bow", nation: "it", layer: "land", kind: "infantry", year: -700, pen: 20, armor: 8, history: "亞述人靠弓和鐵的組合征服兩河流域。弓兵在車上射，車兵靠弓兵開路。" , portrait: pub("portraits/assyrianbow.jpg") }),
   arm({ id: "xiaochongnu", name: "秦連弩", designation: "Repeating crossbow", nation: "cn", layer: "land", kind: "infantry", year: -200, pen: 20, armor: 8, history: "弩機把拉力存起來，一踩一發。守城的一方靠它把攻城的人壓在牆外。" , portrait: pub("portraits/xiaochongnu.jpg") }),
