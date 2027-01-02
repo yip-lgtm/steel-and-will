@@ -1544,8 +1544,7 @@ export function Gallery() {
   );
 }
 
-export function Title({ onStart }: { onStart: () => void }) {
-  const difficulty = useGame((s) => s.difficulty);
+export function Title() {
   const muted = useGame((s) => s.muted);
   const [menu, setMenu] = useState(false);
   const historyStats = useHistoryStats();
@@ -1584,26 +1583,14 @@ export function Title({ onStart }: { onStart: () => void }) {
         <p className="mt-3 text-sm leading-relaxed">出一張卡，或翻一場真實戰役。</p>
         <SerialTeaser />
       </div>
-      <div className="title-stats grid grid-cols-4 gap-2 text-center">
-        {[[historyStats.total ? historyStats.total.toLocaleString("zh-Hant") : "…", "收錄戰役"], ["3", "玩法"], ["海陸空", "三線"], ["卡", "兵器"]].map(([n, l]) => (
+      <div className="title-stats grid grid-cols-3 gap-2 text-center">
+        {[[historyStats.total ? historyStats.total.toLocaleString("zh-Hant") : "…", "收錄戰役"], ["海陸空", "三線"], ["卡", "兵器"]].map(([n, l]) => (
           <div key={l} className="rounded-2xl border border-line bg-surface py-3">
             <p className="font-display text-xl">{n}</p>
             <p className="text-[10px] text-subtle">{l}</p>
           </div>
         ))}
       </div>
-      <section className="title-difficulty grid gap-2">
-        <h2 className="font-display text-xl">難度</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {(["arcade", "realistic", "simulator"] as const).map((d) => (
-            <Btn key={d} testid={`diff-${d}`} kind={difficulty === d ? "primary" : "ghost"} onClick={() => useGame.getState().setDifficulty(d)}>
-              {difficultyLabel(d)}
-            </Btn>
-          ))}
-        </div>
-        <p className="text-xs leading-relaxed text-subtle">{DIFFICULTY_COPY[difficulty]}</p>
-        <Btn testid="btn-start" kind="primary" onClick={onStart}>進入故事</Btn>
-      </section>
     </div>
   );
 }

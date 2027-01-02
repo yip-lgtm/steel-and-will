@@ -58,7 +58,7 @@ export function GameApp() {
                   {toast}
                 </button>
               ) : null}
-              {screen === "title" && <Title onStart={() => useGame.getState().beginStory()} />}
+              {screen === "title" && <Title />}
               {screen === "serial" && <Serial />}
               {screen === "story" && <Story />}
               {screen === "nation" && <NationPick />}
