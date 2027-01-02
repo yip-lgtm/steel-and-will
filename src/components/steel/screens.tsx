@@ -1253,6 +1253,7 @@ type RoleDossier = {
 };
 
 type RoleDossierIndex = { items?: { key: string; path: string }[]; novel_order?: string[] };
+type SerialIndex = { items?: { role_slug?: string }[] };
 
 function roleDossierKey(value: string) {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -1267,6 +1268,7 @@ export function Gallery() {
   const [feedKits, setFeedKits] = useState<ReturnType<typeof allCatalog>>([]);
   const [roleDossierPaths, setRoleDossierPaths] = useState<Record<string, string>>({});
   const [roleDossierOrder, setRoleDossierOrder] = useState<Record<string, number>>({});
+  const [latestRoleSlug, setLatestRoleSlug] = useState("");
   const [roleDossier, setRoleDossier] = useState<RoleDossier | null>(null);
   const [roleDossierLoading, setRoleDossierLoading] = useState(true);
   useEffect(() => {
@@ -1322,12 +1324,30 @@ export function Gallery() {
       active = false;
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+    void fetch(`${import.meta.env.BASE_URL}serial/index.json`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: SerialIndex | null) => {
+        if (active) setLatestRoleSlug(data?.items?.[0]?.role_slug ?? "");
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+  const latestRoleKey = Object.entries(roleDossierPaths).find(
+    ([, path]) => latestRoleSlug && path.endsWith(`/${latestRoleSlug}.json`),
+  )?.[0];
   const units = uniqueKits([...allCatalog(), ...extras, ...feedKits])
     .filter((u) => (layer === "all" || u.layer === layer) && galleryEra(u.year, era))
     .sort((a, b) => {
+      const latestOrderA = roleDossierKey(a.designation || a.name) === latestRoleKey ? 0 : 1;
+      const latestOrderB = roleDossierKey(b.designation || b.name) === latestRoleKey ? 0 : 1;
       const orderA = roleDossierOrder[roleDossierKey(a.designation || a.name)] ?? Number.MAX_SAFE_INTEGER;
       const orderB = roleDossierOrder[roleDossierKey(b.designation || b.name)] ?? Number.MAX_SAFE_INTEGER;
-      return orderA - orderB
+      return latestOrderA - latestOrderB
+        || orderA - orderB
         || ((b as { added?: string }).added || "").localeCompare((a as { added?: string }).added || "")
         || b.year - a.year;
     });
